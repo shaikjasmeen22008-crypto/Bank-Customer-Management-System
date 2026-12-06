@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BCMS | Bank Customer Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 900: '#0b1c38', 800: '#0f2547', 700: '#183663' },
+            brand: { 600: '#1d4ed8', 500: '#2358a8', 50: '#eef4fc' },
+            teal: { 600: '#0f766e', 500: '#13968c', 50: '#e6f6f4' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f3f6fa; color: #1a283d; }
+    @keyframes fadeScale {
+      from { opacity: 0; transform: scale(0.97) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate { animation: fadeScale 0.16s ease-out forwards; }
+    @keyframes slideToast {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-animate { animation: slideToast 0.2s ease-out forwards; }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- AUTHENTICATION / LANDING SCREEN -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(circle_at_top_right,#1e498a,#0b1c38)]">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 p-7 sm:p-9">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3.5 pb-6 border-b border-slate-100">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-navy-800 to-brand-500 text-white flex items-center justify-center font-extrabold text-xl shadow-md">
+          B
+        </div>
+        <div>
+          <div class="text-lg font-extrabold tracking-tight text-navy-800 leading-none">BCMS</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium">Bank Customer Management System</div>
+        </div>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl my-6" role="tablist">
+        <button type="button" id="tabBtnSignIn" onclick="switchAuthTab('signin')"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-navy-800 shadow-sm">
+          Sign In
+        </button>
+        <button type="button" id="tabBtnRegister" onclick="switchAuthTab('register')"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-navy-800">
+          New Customer Sign Up
+        </button>
+      </div>
+
+      <!-- SIGN IN PANEL -->
+      <div id="signInPanel">
+        <h1 class="text-xl font-bold text-navy-800 tracking-tight">Welcome Back</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">Sign in with your Gmail address or staff username.</p>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="loginIdentifier" class="block text-xs font-semibold text-slate-700 mb-1.5">Gmail Address or Username</label>
+            <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="Enter Gmail or username"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition">
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="flex gap-2">
+              <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter password"
+                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition">
+              <button type="button" onclick="togglePassVisibility('loginPassword', this)"
+                class="px-3.5 py-2.5 rounded-xl bg-brand-50 text-brand-500 hover:bg-blue-100 text-xs font-bold transition">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 px-4 mt-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2">
+            <span>Sign In to Portal</span>
+            <span>→</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- NEW CUSTOMER SIGN UP PANEL -->
+      <div id="registerPanel" class="hidden">
+        <h1 class="text-xl font-bold text-navy-800 tracking-tight">Create Customer Account</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-4">Register with your Gmail address to open your Customer Information File (CIF).</p>
+
+        <form id="registerForm" onsubmit="handleCustomerSignUp(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+            <input name="fullName" type="text" required minlength="2" placeholder="e.g. Karthikeya Rao"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gmail Address *</label>
+            <input name="gmail" type="email" required pattern="^[a-zA-Z0-9._%+\-]+@gmail\.com$"
+              title="Please enter a valid @gmail.com address" placeholder="yourname@gmail.com"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+              <input name="mobile" type="tel" required pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit mobile number" placeholder="9876543210"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Home Branch *</label>
+              <select name="branch" required
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+                <option value="Guntur Main">Guntur Main</option>
+                <option value="Vijayawada">Vijayawada</option>
+                <option value="Tenali">Tenali</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password (min 8 chars) *</label>
+            <div class="flex gap-2">
+              <input id="regPassword" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Create strong password"
+                class="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+              <button type="button" onclick="togglePassVisibility('regPassword', this)"
+                class="px-3 py-2 rounded-xl bg-brand-50 text-brand-500 hover:bg-blue-100 text-xs font-bold">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
+            <input name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Re-enter password"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15">
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 px-4 mt-1 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-semibold text-sm shadow-md shadow-teal-500/20 transition flex items-center justify-center gap-2">
+            <span>Create Account & Enter Portal</span>
+            <span>→</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-20 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-navy-800 text-white flex flex-col z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div class="flex items-center justify-between px-5 py-5 border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white text-navy-800 flex items-center justify-center font-extrabold text-lg shadow">B</div>
+          <div>
+            <div class="font-bold text-base tracking-tight leading-none">BCMS</div>
+            <div class="text-[11px] text-slate-300 mt-1">Core Customer Suite</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-300 hover:text-white p-1.5 rounded-lg">✕</button>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-3 space-y-0.5"></nav>
+
+      <div class="p-4 border-t border-white/10 text-xs text-slate-300 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span>Active Role</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <div id="sidebarRoleBadge" class="inline-block px-2.5 py-1 rounded-md bg-white/10 text-white font-semibold text-[11px]">
+          Role
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 lg:ml-64 flex flex-col min-w-0">
+      <!-- TOPBAR -->
+      <header class="sticky top-0 z-10 h-16 bg-white border-b border-slate-200 px-4 sm:px-7 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg bg-brand-50 text-navy-800 hover:bg-blue-100 font-bold" aria-label="Open menu">
+            ☰
+          </button>
+          <div id="globalSearchContainer" class="relative w-full max-w-sm">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">⌕</span>
+            <input id="globalSearchInput" type="text" oninput="handleGlobalSearch(this.value)"
+              placeholder="Search CIF ID, name, mobile, Gmail..."
+              class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-brand-500 transition">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div id="topbarAvatar" class="w-9 h-9 rounded-full bg-brand-50 border border-blue-200 text-brand-500 font-bold text-sm flex items-center justify-center">
+            A
+          </div>
+          <div class="hidden sm:block text-left leading-tight">
+            <div id="topbarUserName" class="text-xs font-bold text-navy-800">User</div>
+            <div id="topbarUserRole" class="text-[11px] text-slate-500">Role</div>
+          </div>
+          <button onclick="openChangePasswordModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+            Password
+          </button>
+          <button onclick="handleLogout()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition">
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEWPORT -->
+      <main id="mainViewport" class="flex-1 p-4 sm:p-7 max-w-[1440px] w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modalBackdrop" onclick="if(event.target===this) closeModal()"
+    class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 p-6 modal-animate">
+      <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
+        <h2 id="modalTitle" class="text-base sm:text-lg font-bold text-navy-800">Details</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] sm:w-auto pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. UTILITIES & SECURITY HELPERS
+       ========================================================================= */
+    function esc(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      const isErr = type === 'error';
+      el.className = `toast-animate pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-white text-xs sm:text-sm font-medium border-l-4 ${
+        isErr ? 'bg-navy-900 border-rose-500' : 'bg-navy-800 border-teal-500'
+      }`;
+      el.innerHTML = `<span class="text-base">${isErr ? '⚠' : '✓'}</span><span>${esc(message)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    function togglePassVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? 'Show' : 'Hide';
+    }
+
+    function switchAuthTab(tab) {
+      const isSignIn = tab === 'signin';
+      const btnIn = document.getElementById('tabBtnSignIn');
+      const btnReg = document.getElementById('tabBtnRegister');
+      btnIn.className = isSignIn
+        ? 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-navy-800 shadow-sm'
+        : 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-navy-800';
+      btnReg.className = !isSignIn
+        ? 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-navy-800 shadow-sm'
+        : 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-navy-800';
+      document.getElementById('signInPanel').classList.toggle('hidden', !isSignIn);
+      document.getElementById('registerPanel').classList.toggle('hidden', isSignIn);
+    }
+
+    // Pure-JS SHA-256 so hashing works reliably across HTTPS, HTTP, and local file:// origins
+    function sha256(ascii) {
+      function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32);
+      let result = '', words = [], asciiBitLength = ascii.length * 8;
+      const hash = [], k = [];
+      let primeCounter = 0, isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += String.fromCharCode(128);
+      while (ascii.length % 64 - 56) ascii += String.fromCharCode(0);
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16), oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+          const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+            (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function generateSalt() {
+      return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function hashPassword(plain, salt) {
+      return sha256(salt + ':' + plain);
+    }
+
+    /* =========================================================================
+       2. STORAGE KEYS & SEED DATA
+       ========================================================================= */
+    const KEYS = {
+      users: 'bcms_prod_users_v2',
+      customers: 'bcms_prod_customers_v2',
+      requests: 'bcms_prod_requests_v2',
+      complaints: 'bcms_prod_complaints_v2',
+      audit: 'bcms_prod_audit_v2',
+      seq: 'bcms_prod_seq_v2'
+    };
+
+    const SEED_CUSTOMERS = [
+      { id: 'CIF10001', name: 'Aarav Sharma', dob: '1994-05-14', mobile: '9876543210', email: 'aarav.sharma@gmail.com', branch: 'Guntur Main', kyc: 'Approved', status: 'Active', risk: 'Low', occupation: 'Software Engineer', account: 'SB-001245', balance: '₹42,500', createdBy: 'officer' },
+      { id: 'CIF10002', name: 'Diya Reddy', dob: '1997-11-02', mobile: '9876543211', email: 'diya.reddy@gmail.com', branch: 'Vijayawada', kyc: 'Pending', status: 'KYC Pending', risk: 'Medium', occupation: 'Architect', account: '', balance: '—', createdBy: 'officer' },
+      { id: 'CIF10003', name: 'Kabir Rao', dob: '1988-08-23', mobile: '9876543212', email: 'kabir.rao@gmail.com', branch: 'Guntur Main', kyc: 'Rejected', status: 'KYC Pending', risk: 'High', occupation: 'Business Owner', account: '', balance: '—', createdBy: 'admin' },
+      { id: 'CIF10004', name: 'Meera Iyer', dob: '1991-02-19', mobile: '9876543213', email: 'meera.iyer@gmail.com', branch: 'Tenali', kyc: 'Approved', status: 'Active', risk: 'Low', occupation: 'Doctor', account: 'CA-003421', balance: '₹1,28,000', createdBy: 'officer' },
+      { id: 'CIF10005', name: 'Ishaan Kumar', dob: '1999-07-09', mobile: '9876543214', email: 'ishaan.kumar@gmail.com', branch: 'Guntur Main', kyc: 'Pending', status: 'KYC Pending', risk: 'Medium', occupation: 'Analyst', account: '', balance: '—', createdBy: 'admin' }
+    ];
+
+    const SEED_REQUESTS = [
+      { id: 'SR-2401', customerId: 'CIF10001', customer: 'Aarav Sharma', type: 'Cheque Book', date: '2026-11-20', status: 'In Progress' },
+      { id: 'SR-2402', customerId: 'CIF10004', customer: 'Meera Iyer', type: 'Account Statement', date: '2026-11-19', status: 'Submitted' },
+      { id: 'SR-2403', customerId: 'CIF10005', customer: 'Ishaan Kumar', type: 'Address Change', date: '2026-11-18', status: 'Completed' }
+    ];
+
+    const SEED_COMPLAINTS = [
+      { id: 'CMP-1001', customerId: 'CIF10001', customer: 'Aarav Sharma', category: 'Card', description: 'International contactless limit update delay', due: '2026-11-29', status: 'In Progress' },
+      { id: 'CMP-1002', customerId: 'CIF10004', customer: 'Meera Iyer', category: 'Account', description: 'Monthly e-statement delivery format query', due: '2026-11-25', status: 'Resolved' }
+    ];
+
+    const SEED_AUDIT = [
+      { ts: '2026-11-28 09:00', actor: 'System', role: 'System', action: 'System Initialized', entity: 'BCMS Core', details: 'Loaded default branch and customer records' }
+    ];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    let customers = loadJSON(KEYS.customers, SEED_CUSTOMERS);
+    let requests = loadJSON(KEYS.requests, SEED_REQUESTS);
+    let complaints = loadJSON(KEYS.complaints, SEED_COMPLAINTS);
+    let auditLogs = loadJSON(KEYS.audit, SEED_AUDIT);
+    let seq = loadJSON(KEYS.seq, { cif: 10006, sr: 2404, cmp: 1003, acc: 4100 });
+    let currentUser = null;
+    let activePage = 'dashboard';
+
+    function persistState() {
+      localStorage.setItem(KEYS.customers, JSON.stringify(customers));
+      localStorage.setItem(KEYS.requests, JSON.stringify(requests));
+      localStorage.setItem(KEYS.complaints, JSON.stringify(complaints));
+      localStorage.setItem(KEYS.audit, JSON.stringify(auditLogs));
+      localStorage.setItem(KEYS.seq, JSON.stringify(seq));
+    }
+
+    function recordAudit(action, entity, details = '') {
+      const now = new Date();
+      const ts = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      auditLogs.unshift({
+        ts,
+        actor: currentUser ? currentUser.displayName : 'Self-Service Portal',
+        role: currentUser ? currentUser.role : 'Customer Applicant',
+        action,
+        entity,
+        details
+      });
+      if (auditLogs.length > 250) auditLogs.length = 250;
+      persistState();
+    }
+
+    function getUsers() {
+      return loadJSON(KEYS.users, []);
+    }
+
+    function saveUsers(list) {
+      localStorage.setItem(KEYS.users, JSON.stringify(list));
+    }
+
+    function seedStaffAccounts() {
+      const staffSeeds = [
+        { username: 'admin', displayName: 'System Administrator', role: 'System Administrator', password: 'admin@123' },
+        { username: 'officer', displayName: 'Priya Nair', role: 'Bank Officer', password: 'officer@123' },
+        { username: 'manager', displayName: 'Rohan Verma', role: 'Branch Manager', password: 'manager@123' },
+        { username: 'compliance', displayName: 'Ananya Das', role: 'Compliance Officer', password: 'compliance@123' }
+      ];
+      const users = getUsers();
+      let updated = false;
+      for (const item of staffSeeds) {
+        if (!users.some(u => u.username.toLowerCase() === item.username)) {
+          const salt = generateSalt();
+          users.push({
+            username: item.username,
+            displayName: item.displayName,
+            role: item.role,
+            customerId: '',
+            salt,
+            hash: hashPassword(item.password, salt)
+          });
+          updated = true;
+        }
+      }
+      if (updated) saveUsers(users);
+    }
+
+    /* =========================================================================
+       3. RBAC MATRIX & DATA SCOPING
+       ========================================================================= */
+    const RBAC = {
+      'System Administrator': {
+        pages: ['dashboard', 'customers', 'kyc', 'accounts', 'services', 'complaints', 'approvals', 'reports', 'audit', 'admin'],
+        canCreateCustomer: true, canEditCustomer: true, canApproveKyc: true, canExport: true
+      },
+      'Bank Officer': {
+        pages: ['dashboard', 'customers', 'kyc', 'accounts', 'services', 'complaints'],
+        canCreateCustomer: true, canEditCustomer: true, canApproveKyc: false, canExport: false
+      },
+      'Branch Manager': {
+        pages: ['dashboard', 'customers', 'kyc', 'accounts', 'services', 'complaints', 'approvals', 'reports'],
+        canCreateCustomer: false, canEditCustomer: true, canApproveKyc: true, canExport: true
+      },
+      'Compliance Officer': {
+        pages: ['dashboard', 'customers', 'kyc', 'approvals', 'reports', 'audit'],
+        canCreateCustomer: false, canEditCustomer: false, canApproveKyc: true, canExport: true
+      },
+      'Customer': {
+        pages: ['dashboard', 'accounts', 'services', 'complaints'],
+        canCreateCustomer: false, canEditCustomer: false, canApproveKyc: false, canExport: false
+      }
+    };
+
+    function userPerms() {
+      return RBAC[currentUser?.role] || RBAC['Customer'];
+    }
+
+    function scopedCustomers() {
+      return currentUser?.role === 'Customer'
+        ? customers.filter(c => c.id === currentUser.customerId)
+        : customers;
+    }
+
+    function scopedRequests() {
+      return currentUser?.role === 'Customer'
+        ? requests.filter(r => r.customerId === currentUser.customerId)
+        : requests;
+    }
+
+    function scopedComplaints() {
+      return currentUser?.role === 'Customer'
+        ? complaints.filter(c => c.customerId === currentUser.customerId)
+        : complaints;
+    }
+
+    /* =========================================================================
+       4. AUTHENTICATION FLOWS
+       ========================================================================= */
+    function enterPortal(user) {
+      currentUser = user;
+      activePage = 'dashboard';
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('topbarUserName').textContent = user.displayName;
+      document.getElementById('topbarUserRole').textContent = user.role;
+      document.getElementById('sidebarRoleBadge').textContent = user.role;
+      document.getElementById('topbarAvatar').textContent = (user.displayName[0] || 'U').toUpperCase();
+      document.getElementById('globalSearchContainer').classList.toggle('hidden', user.role === 'Customer');
+      document.getElementById('loginPassword').value = '';
+      renderView();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('loginIdentifier').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const users = getUsers();
+      const user = users.find(u => u.username.toLowerCase() === identifier);
+
+      if (!user || hashPassword(password, user.salt) !== user.hash) {
+        showToast('Invalid Gmail address/username or password.', 'error');
+        return;
+      }
+
+      recordAudit('User Login', user.username, `Authenticated as ${user.role}`);
+      enterPortal(user);
+      showToast(`Welcome back, ${user.displayName}`);
+    }
+
+    function handleCustomerSignUp(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const name = f.get('fullName').trim();
+      const email = f.get('gmail').trim().toLowerCase();
+      const mobile = f.get('mobile').trim();
+      const branch = f.get('branch');
+      const password = f.get('password');
+      const confirmPassword = f.get('confirmPassword');
+
+      if (!email.endsWith('@gmail.com')) {
+        showToast('Please enter a valid @gmail.com address.', 'error');
+        return;
+      }
+      if (password !== confirmPassword) {
+        showToast('Passwords do not match.', 'error');
+        return;
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.username.toLowerCase() === email)) {
+        showToast('An account with this Gmail already exists. Please sign in.', 'error');
+        return;
+      }
+
+      const cifId = 'CIF' + String(seq.cif++).padStart(5, '0');
+      customers.unshift({
+        id: cifId,
+        name,
+        dob: '',
+        mobile,
+        email,
+        branch,
+        kyc: 'Pending',
+        status: 'KYC Pending',
+        risk: 'Low',
+        occupation: 'Self-Registered Customer',
+        account: '',
+        balance: '—',
+        createdBy: email
+      });
+
+      const salt = generateSalt();
+      const newUser = {
+        username: email,
+        displayName: name,
+        role: 'Customer',
+        customerId: cifId,
+        salt,
+        hash: hashPassword(password, salt)
+      };
+      users.push(newUser);
+      saveUsers(users);
+      persistState();
+
+      e.target.reset();
+      switchAuthTab('signin');
+      enterPortal(newUser);
+      recordAudit('Customer Self-Registered', cifId, `Created portal login for ${email}`);
+      showToast(`Registration successful! Your CIF ID is ${cifId}.`);
+    }
+
+    function handleLogout() {
+      if (currentUser) {
+        recordAudit('User Logout', currentUser.username, 'Signed out of session');
+      }
+      currentUser = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('loginIdentifier').value = '';
+      document.getElementById('loginPassword').value = '';
+      toggleSidebar(false);
+    }
+
+    function openChangePasswordModal() {
+      openModal('Change Account Password', `
+        <form onsubmit="handleChangePassword(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Current Password *</label>
+            <input name="currentPassword" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (min 8 characters) *</label>
+            <input name="newPassword" type="password" required minlength="8" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password *</label>
+            <input name="confirmPassword" type="password" required minlength="8" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Update Password</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleChangePassword(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const users = getUsers();
+      const user = users.find(u => u.username === currentUser.username);
+      if (hashPassword(f.get('currentPassword'), user.salt) !== user.hash) {
+        showToast('Current password is incorrect.', 'error');
+        return;
+      }
+      if (f.get('newPassword') !== f.get('confirmPassword')) {
+        showToast('New passwords do not match.', 'error');
+        return;
+      }
+      const salt = generateSalt();
+      user.salt = salt;
+      user.hash = hashPassword(f.get('newPassword'), salt);
+      saveUsers(users);
+      currentUser = user;
+      recordAudit('Password Changed', user.username, 'Updated login credentials');
+      closeModal();
+      showToast('Password updated successfully.');
+    }
+
+    /* =========================================================================
+       5. NAVIGATION & UI COMPONENTS
+       ========================================================================= */
+    const NAV_CONFIG = [
+      { id: 'dashboard', label: 'Dashboard', icon: '▦', group: 'Workspace' },
+      { id: 'customers', label: 'Customers', icon: '♙', group: 'Workspace' },
+      { id: 'kyc', label: 'KYC Management', icon: '▤', group: 'Workspace', badge: () => customers.filter(c => c.kyc === 'Pending').length },
+      { id: 'accounts', label: 'Accounts', icon: '▣', group: 'Workspace' },
+      { id: 'services', label: 'Service Requests', icon: '⇄', group: 'Workspace' },
+      { id: 'complaints', label: 'Complaints', icon: '⚑', group: 'Workspace' },
+      { id: 'approvals', label: 'Approval Queue', icon: '✓', group: 'Control & Insights', badge: () => customers.filter(c => c.kyc === 'Pending').length },
+      { id: 'reports', label: 'Reports', icon: '▥', group: 'Control & Insights' },
+      { id: 'audit', label: 'Audit Log', icon: '◷', group: 'Control & Insights' },
+      { id: 'admin', label: 'Administration', icon: '⚙', group: 'Control & Insights' }
+    ];
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function navigateTo(pageId) {
+      if (!userPerms().pages.includes(pageId)) {
+        showToast('Access denied for your assigned role.', 'error');
+        return;
+      }
+      activePage = pageId;
+      toggleSidebar(false);
+      renderView();
+    }
+
+    function renderSidebar() {
+      const allowed = userPerms().pages;
+      const navEl = document.getElementById('sidebarNav');
+      let html = '';
+      let currentGroup = '';
+
+      for (const item of NAV_CONFIG) {
+        if (!allowed.includes(item.id)) continue;
+        if (item.group !== currentGroup) {
+          html += `<div class="px-3 pt-4 pb-1.5 text-[10px] font-bold tracking-widest uppercase text-slate-400">${esc(item.group)}</div>`;
+          currentGroup = item.group;
+        }
+        const isActive = activePage === item.id;
+        const count = item.badge ? item.badge() : 0;
+        html += `
+          <button onclick="navigateTo('${item.id}')"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-medium transition ${
+              isActive ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+            }">
+            <span class="w-5 text-center text-base opacity-90">${item.icon}</span>
+            <span class="truncate">${esc(item.label)}</span>
+            ${count > 0 ? `<span class="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-white/25 text-white' : 'bg-white/15 text-slate-200'}">${count}</span>` : ''}
+          </button>
+        `;
+      }
+      navEl.innerHTML = html;
+    }
+
+    function badgeHTML(status) {
+      const map = {
+        'Approved': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Resolved': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Low': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Pending': 'bg-amber-50 text-amber-700 border-amber-200',
+        'KYC Pending': 'bg-amber-50 text-amber-700 border-amber-200',
+        'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Submitted': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Medium': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Rejected': 'bg-rose-50 text-rose-700 border-rose-200',
+        'High': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${esc(status)}</span>`;
+    }
+
+    function pageHeader(title, subtitle, actionHtml = '') {
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-navy-800 tracking-tight">${esc(title)}</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${esc(subtitle)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">${actionHtml}</div>
+        </div>
+      `;
+    }
+
+    function kpiCard(label, value, hint, icon) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-slate-500 truncate">${esc(label)}</div>
+            <div class="text-xl sm:text-2xl font-extrabold text-navy-800 mt-1 truncate">${esc(value)}</div>
+            <div class="text-[11px] font-medium text-teal-600 mt-1 truncate">${esc(hint)}</div>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-500 flex items-center justify-center text-lg shrink-0">
+            ${icon}
+          </div>
+        </div>
+      `;
+    }
+
+    function dataTable(headers, rowsHtml) {
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200">
+                ${headers.map(h => `<th class="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-500">${esc(h)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+              ${rowsHtml || `<tr><td colspan="${headers.length}" class="py-10 text-center text-slate-400">No records available.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCustomerRows(list) {
+      return list.map(c => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4 font-bold text-navy-800">${esc(c.id)}</td>
+          <td class="py-3 px-4 font-medium">${esc(c.name)}</td>
+          <td class="py-3 px-4">${esc(c.mobile)}</td>
+          <td class="py-3 px-4">${esc(c.branch)}</td>
+          <td class="py-3 px-4">${badgeHTML(c.kyc)}</td>
+          <td class="py-3 px-4">${badgeHTML(c.status)}</td>
+          <td class="py-3 px-4">
+            <button onclick="openCustomer360('${esc(c.id)}')" class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-blue-100 text-brand-500 font-semibold text-xs transition">
+              View 360°
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    /* =========================================================================
+       6. MAIN VIEW RENDERER
+       ========================================================================= */
+    function renderView() {
+      renderSidebar();
+      const viewport = document.getElementById('mainViewport');
+      const perms = userPerms();
+      const custList = scopedCustomers();
+      const reqList = scopedRequests();
+      const cmpList = scopedComplaints();
+
+      // --- DASHBOARD ---
+      if (activePage === 'dashboard') {
+        if (currentUser.role === 'Customer') {
+          const me = custList[0];
+          const pendingAlert = me?.kyc === 'Pending'
+            ? `<div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-3">
+                <span class="text-lg leading-none">⏳</span>
+                <div><strong>KYC Verification In Progress:</strong> Your CIF profile (${esc(me.id)}) is awaiting Bank Officer & Branch Manager approval. Your Savings Account and opening balance will be provisioned automatically upon approval.</div>
+              </div>`
+            : '';
+
+          viewport.innerHTML =
+            pageHeader(`Welcome, ${me?.name || currentUser.displayName}`, 'Your personal banking profile, linked accounts, and self-service requests') +
+            pendingAlert +
+            `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              ${kpiCard('Customer ID (CIF)', me?.id || 'N/A', 'Verified Customer Profile', '♙')}
+              ${kpiCard('KYC Status', me?.kyc || 'Pending', `Risk Category: ${me?.risk || 'Low'}`, '▤')}
+              ${kpiCard('Linked Account', me?.account || 'Pending Approval', me?.balance || '—', '▣')}
+              ${kpiCard('Open Requests & Tickets', reqList.filter(r => r.status !== 'Completed').length + cmpList.filter(c => c.status !== 'Resolved').length, 'Active service items', '⇄')}
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6">
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-navy-800 mb-4">My Profile Summary</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                  <div class="p-3 rounded-xl bg-slate-50"><div class="text-slate-400 text-xs">Full Name</div><div class="font-bold text-navy-800 mt-0.5">${esc(me?.name)}</div></div>
+                  <div class="p-3 rounded-xl bg-slate-50"><div class="text-slate-400 text-xs">Home Branch</div><div class="font-bold text-navy-800 mt-0.5">${esc(me?.branch)}</div></div>
+                  <div class="p-3 rounded-xl bg-slate-50"><div class="text-slate-400 text-xs">Mobile Number</div><div class="font-bold text-navy-800 mt-0.5">${esc(me?.mobile)}</div></div>
+                  <div class="p-3 rounded-xl bg-slate-50"><div class="text-slate-400 text-xs">Gmail Address</div><div class="font-bold text-navy-800 mt-0.5 truncate">${esc(me?.email)}</div></div>
+                </div>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-navy-800 mb-4">Self-Service Banking</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  <button onclick="openNewRequestModal()" class="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition">
+                    <div class="text-lg text-brand-500">⇄</div>
+                    <div class="text-xs font-bold text-navy-800 mt-1.5">New Service Request</div>
+                  </button>
+                  <button onclick="openNewComplaintModal()" class="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition">
+                    <div class="text-lg text-brand-500">⚑</div>
+                    <div class="text-xs font-bold text-navy-800 mt-1.5">Lodge Complaint</div>
+                  </button>
+                  <button onclick="navigateTo('accounts')" class="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition">
+                    <div class="text-lg text-brand-500">▣</div>
+                    <div class="text-xs font-bold text-navy-800 mt-1.5">View Accounts</div>
+                  </button>
+                  <button onclick="openChangePasswordModal()" class="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition">
+                    <div class="text-lg text-brand-500">⚙</div>
+                    <div class="text-xs font-bold text-navy-800 mt-1.5">Change Password</div>
+                  </button>
+                </div>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const total = customers.length || 1;
+        const activeCount = customers.filter(c => c.status === 'Active').length;
+        const pendingCount = customers.filter(c => c.kyc === 'Pending').length;
+        const rejectedCount = customers.filter(c => c.kyc === 'Rejected').length;
+
+        viewport.innerHTML =
+          pageHeader('Executive Dashboard', `Branch operations & compliance overview · ${currentUser.role}`) +
+          `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${kpiCard('Total Customers', customers.length, 'Registered CIF records', '♙')}
+            ${kpiCard('KYC Pending', pendingCount, 'Awaiting verification', '▤')}
+            ${kpiCard('Active Customers', activeCount, 'Approved & linked CBS', '✓')}
+            ${kpiCard('Open Complaints', complaints.filter(c => c.status !== 'Resolved').length, 'Active SLA tickets', '⚑')}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-6">
+            <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <h3 class="text-sm font-bold text-navy-800 mb-4">Customer KYC & Onboarding Breakdown</h3>
+              <div class="space-y-4 text-xs sm:text-sm">
+                <div>
+                  <div class="flex justify-between mb-1 font-medium"><span class="text-slate-600">Active & Verified</span><span class="font-bold text-navy-800">${activeCount}</span></div>
+                  <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-teal-500 rounded-full transition-all" style="width:${(activeCount/total)*100}%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1 font-medium"><span class="text-slate-600">KYC Pending Review</span><span class="font-bold text-navy-800">${pendingCount}</span></div>
+                  <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500 rounded-full transition-all" style="width:${(pendingCount/total)*100}%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1 font-medium"><span class="text-slate-600">Rejected / Action Needed</span><span class="font-bold text-navy-800">${rejectedCount}</span></div>
+                  <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-rose-500 rounded-full transition-all" style="width:${(rejectedCount/total)*100}%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <h3 class="text-sm font-bold text-navy-800 mb-4">Quick Actions</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${perms.canCreateCustomer ? `<button onclick="openAddCustomerModal()" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base font-bold text-brand-500">＋</div><div class="text-xs font-bold text-navy-800 mt-1">New Customer</div></button>` : ''}
+                ${perms.pages.includes('kyc') ? `<button onclick="navigateTo('kyc')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base text-brand-500">▤</div><div class="text-xs font-bold text-navy-800 mt-1">Review KYC</div></button>` : ''}
+                ${perms.pages.includes('services') ? `<button onclick="navigateTo('services')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base text-brand-500">⇄</div><div class="text-xs font-bold text-navy-800 mt-1">Service Requests</div></button>` : ''}
+                ${perms.pages.includes('complaints') ? `<button onclick="navigateTo('complaints')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base text-brand-500">⚑</div><div class="text-xs font-bold text-navy-800 mt-1">Complaints</div></button>` : ''}
+                ${perms.pages.includes('approvals') ? `<button onclick="navigateTo('approvals')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base text-brand-500">✓</div><div class="text-xs font-bold text-navy-800 mt-1">Approval Queue</div></button>` : ''}
+                ${perms.pages.includes('reports') ? `<button onclick="navigateTo('reports')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-500 text-left transition"><div class="text-base text-brand-500">▥</div><div class="text-xs font-bold text-navy-800 mt-1">Reports</div></button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs mt-6 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-navy-800">Recent Customer Profiles</h3>
+              <button onclick="navigateTo('customers')" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-500 hover:bg-blue-100 text-xs font-semibold">View All</button>
+            </div>
+            ${dataTable(['Customer ID', 'Name', 'Mobile', 'Branch', 'KYC', 'Status', 'Action'], renderCustomerRows(customers.slice(0, 5)))}
+          </div>`;
+      }
+
+      // --- CUSTOMERS ---
+      else if (activePage === 'customers') {
+        const addBtn = perms.canCreateCustomer
+          ? `<button onclick="openAddCustomerModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm">＋ Add Customer</button>`
+          : '';
+        viewport.innerHTML =
+          pageHeader('Customer Management', 'Search, register, and inspect Customer Information Files (CIF)', addBtn) +
+          `<div class="flex flex-wrap items-center gap-3 mb-5">
+            <input id="filterCustText" type="text" oninput="applyCustomerFilters()" placeholder="Search ID, name, mobile, Gmail..."
+              class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500">
+            <select id="filterCustBranch" onchange="applyCustomerFilters()"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500">
+              <option value="">All Branches</option>
+              <option value="Guntur Main">Guntur Main</option>
+              <option value="Vijayawada">Vijayawada</option>
+              <option value="Tenali">Tenali</option>
+            </select>
+            <select id="filterCustKyc" onchange="applyCustomerFilters()"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500">
+              <option value="">All KYC Statuses</option>
+              <option value="Approved">Approved</option>
+              <option value="Pending">Pending</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div id="customersTableContainer" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Customer ID', 'Name', 'Mobile', 'Branch', 'KYC', 'Status', 'Action'], renderCustomerRows(custList))}
+          </div>`;
+      }
+
+      // --- KYC MANAGEMENT ---
+      else if (activePage === 'kyc') {
+        viewport.innerHTML =
+          pageHeader('KYC Management', 'Verify customer identity compliance, home branch, and risk classification') +
+          `<div class="mb-5 p-4 rounded-xl bg-brand-50 border border-blue-200 text-blue-900 text-xs sm:text-sm flex items-start gap-3">
+            <span class="text-base">ℹ</span>
+            <div><strong>Maker-Checker Governance:</strong> Bank Officers capture and inspect customer KYC details; Branch Managers and Compliance Officers execute final approval.</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Customer', 'CIF ID', 'Branch', 'Risk', 'KYC Status', 'Created By', 'Action'], custList.map(c => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(c.name)}</td>
+                <td class="py-3 px-4">${esc(c.id)}</td>
+                <td class="py-3 px-4">${esc(c.branch)}</td>
+                <td class="py-3 px-4">${badgeHTML(c.risk)}</td>
+                <td class="py-3 px-4">${badgeHTML(c.kyc)}</td>
+                <td class="py-3 px-4 text-slate-500">${esc(c.createdBy || 'system')}</td>
+                <td class="py-3 px-4">
+                  <button onclick="openKycInspectModal('${esc(c.id)}')" class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-blue-100 text-brand-500 font-semibold text-xs">
+                    Inspect KYC
+                  </button>
+                </td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+
+      // --- ACCOUNTS ---
+      else if (activePage === 'accounts') {
+        const linked = custList.filter(c => c.account);
+        viewport.innerHTML =
+          pageHeader('Account Management', 'Linked Core Banking System (CBS) deposit accounts and live INR balances') +
+          `<div class="mb-5 p-4 rounded-xl bg-brand-50 border border-blue-200 text-blue-900 text-xs sm:text-sm flex items-start gap-3">
+            <span class="text-base">ℹ</span>
+            <div>Savings accounts (<code class="font-mono">SB-XXXXXX</code>) with a ₹5,000 opening balance are automatically provisioned upon KYC approval.</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Customer', 'CIF ID', 'Account Number', 'Account Type', 'Branch', 'Status', 'Available Balance'], linked.map(c => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(c.name)}</td>
+                <td class="py-3 px-4">${esc(c.id)}</td>
+                <td class="py-3 px-4"><code class="px-2 py-0.5 rounded bg-slate-100 font-semibold text-xs">${esc(c.account)}</code></td>
+                <td class="py-3 px-4">${c.account.startsWith('SB') ? 'Savings Account' : 'Current Account'}</td>
+                <td class="py-3 px-4">${esc(c.branch)}</td>
+                <td class="py-3 px-4">${badgeHTML('Active')}</td>
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(c.balance)}</td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+
+      // --- SERVICE REQUESTS ---
+      else if (activePage === 'services') {
+        const isCust = currentUser.role === 'Customer';
+        viewport.innerHTML =
+          pageHeader('Service Requests', 'Create and track non-financial banking service requests',
+            `<button onclick="openNewRequestModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm">＋ New Request</button>`) +
+          `<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Request ID', 'Customer', 'Request Type', 'Created On', 'Status', isCust ? 'Queue Status' : 'Update Status'], reqList.map(r => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(r.id)}</td>
+                <td class="py-3 px-4">${esc(r.customer)}</td>
+                <td class="py-3 px-4">${esc(r.type)}</td>
+                <td class="py-3 px-4 text-slate-500">${esc(r.date)}</td>
+                <td class="py-3 px-4">${badgeHTML(r.status)}</td>
+                <td class="py-3 px-4">
+                  ${isCust ? '<span class="text-xs text-slate-400">Assigned to branch</span>' : `
+                    <select onchange="changeRequestStatus('${esc(r.id)}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
+                      <option ${r.status === 'Submitted' ? 'selected' : ''}>Submitted</option>
+                      <option ${r.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                      <option ${r.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                      <option ${r.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                    </select>
+                  `}
+                </td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+
+      // --- COMPLAINTS ---
+      else if (activePage === 'complaints') {
+        const isCust = currentUser.role === 'Customer';
+        viewport.innerHTML =
+          pageHeader('Complaint Management', 'Customer grievance redressal and SLA turnaround tracking',
+            `<button onclick="openNewComplaintModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm">＋ Lodge Complaint</button>`) +
+          `<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Ticket ID', 'Customer', 'Category', 'Description', 'SLA Due', 'Status', isCust ? 'Tracking' : 'Update Status'], cmpList.map(c => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(c.id)}</td>
+                <td class="py-3 px-4">${esc(c.customer)}</td>
+                <td class="py-3 px-4">${esc(c.category)}</td>
+                <td class="py-3 px-4 max-w-xs truncate" title="${esc(c.description)}">${esc(c.description)}</td>
+                <td class="py-3 px-4 text-slate-500">${esc(c.due)}</td>
+                <td class="py-3 px-4">${badgeHTML(c.status)}</td>
+                <td class="py-3 px-4">
+                  ${isCust ? '<span class="text-xs text-slate-400">SLA Monitored</span>' : `
+                    <select onchange="changeComplaintStatus('${esc(c.id)}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
+                      <option ${c.status === 'Submitted' ? 'selected' : ''}>Submitted</option>
+                      <option ${c.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                      <option ${c.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                    </select>
+                  `}
+                </td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+
+      // --- APPROVAL QUEUE ---
+      else if (activePage === 'approvals') {
+        const queue = customers.filter(c => c.kyc === 'Pending' || c.kyc === 'Rejected');
+        viewport.innerHTML =
+          pageHeader('Approval Queue', 'Maker-Checker verification queue for KYC and account provisioning') +
+          `<div class="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-3">
+            <span class="text-base">⚠</span>
+            <div><strong>Maker-Checker Rule Enforced:</strong> The officer who registered a customer record cannot approve their own entry (System Administrator override permitted).</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Customer', 'CIF ID', 'Maker (Created By)', 'KYC Status', 'Risk', 'Decision'], queue.map(c => {
+              const isSelfMaker = c.createdBy === currentUser.username && currentUser.role !== 'System Administrator';
+              return `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-4 font-bold text-navy-800">${esc(c.name)}</td>
+                  <td class="py-3 px-4">${esc(c.id)}</td>
+                  <td class="py-3 px-4"><code class="px-2 py-0.5 rounded bg-slate-100 text-xs">${esc(c.createdBy || 'system')}</code></td>
+                  <td class="py-3 px-4">${badgeHTML(c.kyc)}</td>
+                  <td class="py-3 px-4">${badgeHTML(c.risk)}</td>
+                  <td class="py-3 px-4">
+                    ${isSelfMaker
+                      ? `<span class="text-xs font-medium text-slate-400 italic">Maker cannot self-approve</span>`
+                      : `<div class="flex flex-wrap gap-1.5">
+                          <button onclick="approveCustomerKyc('${esc(c.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white font-semibold text-xs">Approve & Provision</button>
+                          <button onclick="rejectCustomerKyc('${esc(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs">Reject</button>
+                        </div>`
+                    }
+                  </td>
+                </tr>
+              `;
+            }).join(''))}
+          </div>`;
+      }
+
+      // --- REPORTS ---
+      else if (activePage === 'reports') {
+        const branches = [...new Set(customers.map(c => c.branch))];
+        const exportBtn = perms.canExport
+          ? `<button onclick="downloadCustomersCSV()" class="px-4 py-2.5 rounded-xl bg-brand-50 hover:bg-blue-100 text-brand-500 text-xs sm:text-sm font-semibold">↓ Export Customers CSV</button>`
+          : '';
+        viewport.innerHTML =
+          pageHeader('Reports & Analytics', 'Branch-wise customer distribution, KYC compliance, and service metrics', exportBtn) +
+          `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${kpiCard('Total CIF Records', customers.length, 'Across all branches', '♙')}
+            ${kpiCard('KYC Approved', customers.filter(c => c.kyc === 'Approved').length, `${Math.round(customers.filter(c => c.kyc === 'Approved').length / (customers.length || 1) * 100)}% verified rate`, '✓')}
+            ${kpiCard('High Risk Profiles', customers.filter(c => c.risk === 'High').length, 'Enhanced due diligence', '⚠')}
+            ${kpiCard('Service Requests', requests.length, `${requests.filter(r => r.status === 'Completed').length} completed`, '⇄')}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs mt-6">
+            <h3 class="text-sm font-bold text-navy-800 mb-4">Customer Distribution by Branch</h3>
+            <div class="space-y-4 text-xs sm:text-sm">
+              ${branches.map(b => {
+                const count = customers.filter(c => c.branch === b).length;
+                const pct = (count / (customers.length || 1)) * 100;
+                return `
+                  <div>
+                    <div class="flex justify-between mb-1 font-medium"><span class="text-slate-600">${esc(b)}</span><span class="font-bold text-navy-800">${count} customers</span></div>
+                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand-500 rounded-full" style="width:${pct}%"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      // --- AUDIT LOG ---
+      else if (activePage === 'audit') {
+        viewport.innerHTML =
+          pageHeader('System Audit Log', 'Append-only chronological record of logins, registrations, approvals, and exports') +
+          `<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            ${dataTable(['Timestamp', 'Actor', 'Role', 'Action', 'Entity', 'Details'], auditLogs.map(a => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(a.ts)}</td>
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(a.actor)}</td>
+                <td class="py-3 px-4 text-xs">${esc(a.role)}</td>
+                <td class="py-3 px-4">${badgeHTML(a.action)}</td>
+                <td class="py-3 px-4"><code class="px-2 py-0.5 rounded bg-slate-100 text-xs">${esc(a.entity)}</code></td>
+                <td class="py-3 px-4 text-slate-500 text-xs">${esc(a.details)}</td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+
+      // --- ADMINISTRATION ---
+      else if (activePage === 'admin') {
+        const users = getUsers();
+        viewport.innerHTML =
+          pageHeader('System Administration', 'Manage staff/customer logins, RBAC roles, and system state',
+            `<button onclick="handleResetDemoData()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">↻ Reset Demo Data</button>`) +
+          `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${kpiCard('Registered Logins', users.length, 'Staff & customer users', '♙')}
+            ${kpiCard('Audit Log Entries', auditLogs.length, 'Tracked system events', '◷')}
+            ${kpiCard('Active Branches', '3', 'Guntur, Vijayawada, Tenali', '⌖')}
+            ${kpiCard('Auth Security', 'SHA-256', 'Salted local credentials', '⚙')}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs mt-6 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-navy-800">User & Role Directory</h3>
+              <button onclick="openCreateUserModal()" class="px-3.5 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold">＋ Create User</button>
+            </div>
+            ${dataTable(['Username / Gmail', 'Display Name', 'Assigned Role', 'Linked CIF', 'Action'], users.map(u => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-navy-800">${esc(u.username)}</td>
+                <td class="py-3 px-4">${esc(u.displayName)}</td>
+                <td class="py-3 px-4">${esc(u.role)}</td>
+                <td class="py-3 px-4"><code class="px-2 py-0.5 rounded bg-slate-100 text-xs">${esc(u.customerId || '—')}</code></td>
+                <td class="py-3 px-4">
+                  ${u.username === 'admin'
+                    ? '<span class="text-xs text-slate-400">Primary Administrator</span>'
+                    : `<button onclick="handleRemoveUser('${esc(u.username)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Remove</button>`}
+                </td>
+              </tr>
+            `).join(''))}
+          </div>`;
+      }
+    }
+
+    /* =========================================================================
+       7. FILTERING, MODALS & WORKFLOW ACTIONS
+       ========================================================================= */
+    function applyCustomerFilters() {
+      const q = (document.getElementById('filterCustText')?.value || '').toLowerCase();
+      const branch = document.getElementById('filterCustBranch')?.value || '';
+      const kyc = document.getElementById('filterCustKyc')?.value || '';
+      const filtered = scopedCustomers().filter(c =>
+        (!branch || c.branch === branch) &&
+        (!kyc || c.kyc === kyc) &&
+        [c.id, c.name, c.mobile, c.email].join(' ').toLowerCase().includes(q)
+      );
+      document.getElementById('customersTableContainer').innerHTML =
+        dataTable(['Customer ID', 'Name', 'Mobile', 'Branch', 'KYC', 'Status', 'Action'], renderCustomerRows(filtered));
+    }
+
+    function handleGlobalSearch(query) {
+      if (!query.trim() || !userPerms().pages.includes('customers')) return;
+      if (activePage !== 'customers') navigateTo('customers');
+      setTimeout(() => {
+        const inp = document.getElementById('filterCustText');
+        if (inp) {
+          inp.value = query;
+          applyCustomerFilters();
+        }
+      }, 0);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const bd = document.getElementById('modalBackdrop');
+      bd.classList.remove('hidden');
+      bd.classList.add('flex');
+    }
+
+    function closeModal() {
+      const bd = document.getElementById('modalBackdrop');
+      bd.classList.add('hidden');
+      bd.classList.remove('flex');
+    }
+
+    function openAddCustomerModal() {
+      openModal('Register New Customer (CIF)', `
+        <form onsubmit="handleAddCustomer(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input name="name" required placeholder="e.g. Siddharth Menon" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth *</label>
+              <input name="dob" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number (10 digits) *</label>
+              <input name="mobile" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gmail Address *</label>
+              <input name="email" type="email" required pattern="^[a-zA-Z0-9._%+\\-]+@gmail\\.com$" placeholder="name@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Home Branch *</label>
+              <select name="branch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option>Guntur Main</option>
+                <option>Vijayawada</option>
+                <option>Tenali</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Risk Category *</label>
+              <select name="risk" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
+              <input name="occupation" placeholder="e.g. Engineer" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Create CIF Record</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleAddCustomer(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const email = f.get('email').trim().toLowerCase();
+      if (customers.some(c => c.email.toLowerCase() === email)) {
+        showToast('Duplicate Gmail detected! Customer record already exists.', 'error');
+        return;
+      }
+      const id = 'CIF' + String(seq.cif++).padStart(5, '0');
+      const name = f.get('name').trim();
+      customers.unshift({
+        id,
+        name,
+        dob: f.get('dob'),
+        mobile: f.get('mobile').trim(),
+        email,
+        branch: f.get('branch'),
+        kyc: 'Pending',
+        status: 'KYC Pending',
+        risk: f.get('risk'),
+        occupation: f.get('occupation').trim() || 'Not specified',
+        account: '',
+        balance: '—',
+        createdBy: currentUser.username
+      });
+      recordAudit('Customer Created', id, `Registered ${name} (${f.get('branch')})`);
+      closeModal();
+      showToast(`Customer ${id} created and queued for KYC approval.`);
+      navigateTo('customers');
+    }
+
+    function openCustomer360(id) {
+      const c = customers.find(x => x.id === id);
+      if (!c) return;
+      const fields = [
+        ['Full Name', c.name],
+        ['Date of Birth', c.dob || '—'],
+        ['Mobile Number', c.mobile],
+        ['Gmail Address', c.email],
+        ['Home Branch', c.branch],
+        ['Occupation', c.occupation || '—'],
+        ['KYC Status', c.kyc],
+        ['Risk Category', c.risk],
+        ['Linked Account', c.account || 'Pending KYC Approval'],
+        ['Available Balance', c.balance]
+      ];
+      openModal(`Customer 360° · ${c.id}`, `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${fields.map(([k, v]) => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-400 font-medium">${esc(k)}</div>
+              <div class="text-xs sm:text-sm font-bold text-navy-800 mt-0.5 truncate">${esc(v)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-end gap-2 mt-5">
+          ${userPerms().canEditCustomer ? `<button onclick="openEditCustomerModal('${esc(c.id)}')" class="px-4 py-2 rounded-xl bg-brand-50 hover:bg-blue-100 text-brand-500 text-xs font-semibold">✎ Edit Contact / Branch</button>` : ''}
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-xs font-semibold">Close</button>
+        </div>
+      `);
+    }
+
+    function openEditCustomerModal(id) {
+      const c = customers.find(x => x.id === id);
+      if (!c) return;
+      openModal(`Edit Profile · ${c.id}`, `
+        <form onsubmit="handleSaveEditCustomer(event, '${esc(c.id)}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+              <input name="mobile" value="${esc(c.mobile)}" required pattern="[0-9]{10}" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gmail Address *</label>
+              <input name="email" type="email" value="${esc(c.email)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Home Branch</label>
+              <select name="branch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option ${c.branch === 'Guntur Main' ? 'selected' : ''}>Guntur Main</option>
+                <option ${c.branch === 'Vijayawada' ? 'selected' : ''}>Vijayawada</option>
+                <option ${c.branch === 'Tenali' ? 'selected' : ''}>Tenali</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
+              <input name="occupation" value="${esc(c.occupation || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="openCustomer360('${esc(c.id)}')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Save Changes</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleSaveEditCustomer(e, id) {
+      e.preventDefault();
+      const c = customers.find(x => x.id === id);
+      const f = new FormData(e.target);
+      c.mobile = f.get('mobile').trim();
+      c.email = f.get('email').trim().toLowerCase();
+      c.branch = f.get('branch');
+      c.occupation = f.get('occupation').trim();
+      recordAudit('Profile Updated', id, `Updated contact/branch for ${c.name}`);
+      closeModal();
+      renderView();
+      showToast(`Customer profile ${id} updated.`);
+    }
+
+    function openKycInspectModal(id) {
+      const c = customers.find(x => x.id === id);
+      if (!c) return;
+      const isSelfMaker = c.createdBy === currentUser.username && currentUser.role !== 'System Administrator';
+      let footerHtml = '';
+
+      if (!userPerms().canApproveKyc) {
+        footerHtml = `<div class="mt-4 p-3.5 rounded-xl bg-brand-50 border border-blue-200 text-blue-900 text-xs">Your role (<b>${esc(currentUser.role)}</b>) has read-only KYC inspection access. Final approval requires a Branch Manager or Compliance Officer.</div>`;
+      } else if (isSelfMaker) {
+        footerHtml = `<div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>Maker-Checker Block:</strong> You created this customer record, so another authorized checker must approve it.</div>`;
+      } else {
+        footerHtml = `
+          <div class="flex justify-end gap-2 mt-5">
+            <button onclick="rejectCustomerKyc('${esc(id)}')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Reject KYC</button>
+            <button onclick="approveCustomerKyc('${esc(id)}')" class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold">Approve KYC & Provision Account</button>
+          </div>
+        `;
+      }
+
+      openModal(`KYC Inspection · ${c.name}`, `
+        <div class="space-y-2.5 text-xs sm:text-sm">
+          <div><span class="text-slate-500">CIF ID:</span> <strong class="text-navy-800">${esc(c.id)}</strong></div>
+          <div><span class="text-slate-500">Home Branch:</span> <strong class="text-navy-800">${esc(c.branch)}</strong></div>
+          <div><span class="text-slate-500">Risk Classification:</span> ${badgeHTML(c.risk)}</div>
+          <div><span class="text-slate-500">Current KYC Status:</span> ${badgeHTML(c.kyc)}</div>
+        </div>
+        ${footerHtml}
+      `);
+    }
+
+    function approveCustomerKyc(id) {
+      const c = customers.find(x => x.id === id);
+      if (!c) return;
+      c.kyc = 'Approved';
+      c.status = 'Active';
+      if (!c.account) {
+        c.account = 'SB-' + String(seq.acc++).padStart(6, '0');
+        c.balance = '₹5,000';
+      }
+      recordAudit('KYC Approved', id, `Approved KYC and provisioned ${c.account}`);
+      closeModal();
+      renderView();
+      showToast(`KYC approved! Account ${c.account} linked to ${c.name}.`);
+    }
+
+    function rejectCustomerKyc(id) {
+      const c = customers.find(x => x.id === id);
+      if (!c) return;
+      c.kyc = 'Rejected';
+      c.status = 'KYC Pending';
+      recordAudit('KYC Rejected', id, `Rejected KYC verification for ${c.name}`);
+      closeModal();
+      renderView();
+      showToast(`KYC rejected for ${c.name}.`, 'error');
+    }
+
+    function openNewRequestModal() {
+      const options = scopedCustomers().map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.id)})</option>`).join('');
+      openModal('Create Service Request', `
+        <form onsubmit="handleAddRequest(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer *</label>
+            <select name="customerId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${options}</select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Service Request Type *</label>
+            <select name="type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option>Cheque Book</option>
+              <option>Debit Card Replacement</option>
+              <option>Account Statement</option>
+              <option>Address Change</option>
+              <option>Nominee Update</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Submit Request</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleAddRequest(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const cust = customers.find(c => c.id === f.get('customerId'));
+      const id = 'SR-' + (seq.sr++);
+      requests.unshift({
+        id,
+        customerId: cust.id,
+        customer: cust.name,
+        type: f.get('type'),
+        date: new Date().toISOString().slice(0, 10),
+        status: 'Submitted'
+      });
+      recordAudit('Request Created', id, `${f.get('type')} for ${cust.name}`);
+      closeModal();
+      renderView();
+      showToast(`Service request ${id} submitted.`);
+    }
+
+    function changeRequestStatus(id, status) {
+      const r = requests.find(x => x.id === id);
+      if (!r) return;
+      r.status = status;
+      recordAudit('Request Updated', id, `Status set to ${status}`);
+      renderView();
+      showToast(`${id} marked as ${status}.`);
+    }
+
+    function openNewComplaintModal() {
+      const options = scopedCustomers().map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.id)})</option>`).join('');
+      openModal('Lodge Customer Complaint', `
+        <form onsubmit="handleAddComplaint(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer *</label>
+              <select name="customerId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${options}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option>Account</option>
+                <option>Card</option>
+                <option>Digital Banking</option>
+                <option>Branch Service</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Issue Description *</label>
+            <textarea name="description" required rows="3" placeholder="Provide details of the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Create Ticket</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleAddComplaint(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const cust = customers.find(c => c.id === f.get('customerId'));
+      const id = 'CMP-' + (seq.cmp++);
+      complaints.unshift({
+        id,
+        customerId: cust.id,
+        customer: cust.name,
+        category: f.get('category'),
+        description: f.get('description').trim(),
+        due: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+        status: 'Submitted'
+      });
+      recordAudit('Complaint Lodged', id, `${f.get('category')} ticket for ${cust.name}`);
+      closeModal();
+      renderView();
+      showToast(`Complaint ticket ${id} created.`);
+    }
+
+    function changeComplaintStatus(id, status) {
+      const c = complaints.find(x => x.id === id);
+      if (!c) return;
+      c.status = status;
+      recordAudit('Complaint Updated', id, `Status set to ${status}`);
+      renderView();
+      showToast(`${id} updated to ${status}.`);
+    }
+
+    function openCreateUserModal() {
+      openModal('Create System User', `
+        <form onsubmit="handleCreateUser(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Username or Gmail *</label>
+              <input name="username" required minlength="3" placeholder="e.g. officer2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Display Name *</label>
+              <input name="displayName" required placeholder="e.g. Kavya Menon" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Password (min 8 chars) *</label>
+              <input name="password" type="password" required minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Role *</label>
+              <select name="role" onchange="document.getElementById('linkCifWrap').classList.toggle('hidden', this.value !== 'Customer')" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option>Bank Officer</option>
+                <option>Branch Manager</option>
+                <option>Compliance Officer</option>
+                <option>Customer</option>
+                <option>System Administrator</option>
+              </select>
+            </div>
+          </div>
+          <div id="linkCifWrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Link Customer CIF</label>
+            <select name="customerId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              ${customers.map(c => `<option value="${esc(c.id)}">${esc(c.id)} — ${esc(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">Create User</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleCreateUser(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const username = f.get('username').trim().toLowerCase();
+      const users = getUsers();
+      if (users.some(u => u.username.toLowerCase() === username)) {
+        showToast('Username or Gmail already exists.', 'error');
+        return;
+      }
+      const salt = generateSalt();
+      const role = f.get('role');
+      users.push({
+        username,
+        displayName: f.get('displayName').trim(),
+        role,
+        customerId: role === 'Customer' ? f.get('customerId') : '',
+        salt,
+        hash: hashPassword(f.get('password'), salt)
+      });
+      saveUsers(users);
+      recordAudit('User Created', username, `Assigned role ${role}`);
+      closeModal();
+      renderView();
+      showToast(`User '${username}' created.`);
+    }
+
+    function handleRemoveUser(username) {
+      saveUsers(getUsers().filter(u => u.username !== username));
+      recordAudit('User Removed', username, 'Deleted user account');
+      renderView();
+      showToast(`User '${username}' removed.`);
+    }
+
+    function downloadCustomersCSV() {
+      const nl = String.fromCharCode(10);
+      const rows = [
+        ['Customer ID', 'Name', 'Mobile', 'Gmail', 'Branch', 'KYC', 'Status', 'Risk', 'Account', 'Balance'],
+        ...customers.map(c => [c.id, c.name, c.mobile, c.email, c.branch, c.kyc, c.status, c.risk, c.account, c.balance])
+      ];
+      const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replaceAll('"', '""') + '"').join(',')).join(nl);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      link.download = `bcms-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      recordAudit('Report Exported', 'Customers CSV', `Exported ${customers.length} records`);
+      showToast('Customer report exported to CSV.');
+    }
+
+    function handleResetDemoData() {
+      customers = JSON.parse(JSON.stringify(SEED_CUSTOMERS));
+      requests = JSON.parse(JSON.stringify(SEED_REQUESTS));
+      complaints = JSON.parse(JSON.stringify(SEED_COMPLAINTS));
+      auditLogs = JSON.parse(JSON.stringify(SEED_AUDIT));
+      seq = { cif: 10006, sr: 2404, cmp: 1003, acc: 4100 };
+      persistState();
+      recordAudit('System Reset', 'Database', 'Restored default branch and customer records');
+      renderView();
+      showToast('System data restored to defaults.');
+    }
+
+    // Initialize state and pre-seed staff accounts on page load
+    persistState();
+    seedStaffAccounts();
+  </script>
+</body>
+</html>
